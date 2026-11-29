@@ -2,10 +2,11 @@
 // REST sensors of examples/f1-sensors.yaml expose them as attributes.
 import { resolveConfig } from '../src/config';
 import { readF1Data } from '../src/f1/data';
-import type { F1Data, LastRace, Race, Schedule, Standings } from '../src/f1/types';
+import type { F1Data, LastRace, QualifiedRace, Race, Schedule, Standings } from '../src/f1/types';
 import type { HassEntity, HomeAssistant } from '../src/ha-types';
 import lastJson from './fixtures/last-results.json';
 import nextJson from './fixtures/next.json';
+import qualifyingJson from './fixtures/qualifying.json';
 import scheduleJson from './fixtures/schedule.json';
 import standingsJson from './fixtures/driver-standings.json';
 
@@ -15,6 +16,8 @@ export const NEXT_RACE = (): Race => clone(nextJson.MRData.RaceTable.Races[0]) a
 export const LAST_RACE = (): LastRace => clone(lastJson.MRData.RaceTable.Races[0]) as LastRace;
 export const STANDINGS = (): Standings =>
   clone(standingsJson.MRData.StandingsTable.StandingsLists[0]) as Standings;
+export const QUALIFYING = (): QualifiedRace =>
+  clone(qualifyingJson.MRData.RaceTable.Races[0]) as QualifiedRace;
 export const SCHEDULE = (): Schedule => {
   const { season, Races } = clone(scheduleJson.MRData.RaceTable);
   return { season, Races } as Schedule;
@@ -23,6 +26,7 @@ export const SCHEDULE = (): Schedule => {
 /** Times relative to the fixtures. */
 export const LAST_RACE_START = new Date('2026-11-08T17:00:00Z');
 export const FIRST_PRACTICE = new Date('2026-11-20T00:30:00Z');
+export const QUALIFYING_START = new Date('2026-11-21T04:00:00Z');
 export const NEXT_RACE_START = new Date('2026-11-22T04:00:00Z');
 
 export interface SensorData {
@@ -30,6 +34,8 @@ export interface SensorData {
   last?: LastRace | null;
   standings?: Standings | null;
   schedule?: Schedule | null;
+  /** Absent unless given: most layouts are tested before the qualifying. */
+  qualifying?: QualifiedRace | null;
 }
 
 const entity = (entity_id: string, attributes: object): HassEntity => ({
@@ -50,6 +56,7 @@ export function makeHass(sensors: SensorData = {}, language = 'fr'): HomeAssista
       sensors.standings === undefined ? STANDINGS() : sensors.standings,
     ],
     ['sensor.f1_schedule', sensors.schedule === undefined ? SCHEDULE() : sensors.schedule],
+    ['sensor.f1_qualifying', sensors.qualifying ?? null],
   ];
   const states: Record<string, HassEntity> = {};
   for (const [id, attributes] of sources) {

@@ -170,6 +170,18 @@ export const cardStyles = css`
     font-variant-numeric: tabular-nums;
   }
 
+  /* Qualifying time on the starting grid: the pole time stands out, the gaps stay quiet. */
+  .lap {
+    font-size: 12px;
+    color: var(--secondary-text-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lap.pole {
+    font-weight: 700;
+    color: var(--primary-text-color);
+  }
+
   .when {
     font-size: 12px;
     color: var(--secondary-text-color);

@@ -59,6 +59,7 @@ function buildSchema(hass: HomeAssistant | undefined, source: DataSource): Schem
       schema: [
         { name: 'show_title_fight', selector: { boolean: {} } },
         { name: 'show_standings', selector: { boolean: {} } },
+        { name: 'show_grid', selector: { boolean: {} } },
       ],
     },
     {

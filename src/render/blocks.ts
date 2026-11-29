@@ -2,11 +2,12 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 
 import { driverCode, fullName, toNumber } from '../f1/data';
+import { gridTime } from '../f1/grid';
 import { raceFacts } from '../f1/race-facts';
 import { sessionDate, sessionStatus, type WeekendSession } from '../f1/sessions';
 import { countryFlag, teamColor } from '../f1/teams';
 import type { TitleFight } from '../f1/title-fight';
-import type { F1Data, Race, RaceResult } from '../f1/types';
+import type { F1Data, QualifyingResult, Race, RaceResult } from '../f1/types';
 import type { HomeAssistant } from '../ha-types';
 import { localize, localizePlural } from '../localize/localize';
 import type { CardMode } from '../types';
@@ -163,6 +164,31 @@ export function renderStandings(ctx: RenderContext, rows: number): Block {
   `;
 }
 
+/** Provisional starting grid (qualifying order), in place of the standings. */
+export function renderGrid(ctx: RenderContext, grid: QualifyingResult[], rows: number): Block {
+  const { hass } = ctx;
+  if (!grid.length) return nothing;
+  const pole = grid[0];
+  return html`
+    <div class="section">
+      ${localize(hass, 'grid.title')} · ${localize(hass, 'grid.provisional')}
+    </div>
+    ${grid.slice(0, rows).map((result, index) => {
+      const team = result.Constructor;
+      return html`
+        <div class="row grid-slot">
+          <span class="pos">${result.position ?? index + 1}</span>
+          <span class="bar" style=${styleMap({ background: teamColor(team) })}></span>
+          <span class="driver"
+            >${result.Driver.familyName}<span class="team">${team?.name ?? ''}</span></span
+          >
+          <span class="lap ${result === pole ? 'pole' : ''}">${gridTime(result, pole) ?? '—'}</span>
+        </div>
+      `;
+    })}
+  `;
+}
+
 function renderStep(result: RaceResult, place: string): TemplateResult {
   return html`
     <div class="step ${place}">
@@ -254,7 +280,7 @@ export function renderResults(ctx: RenderContext): Block {
 export function renderSpoilerShield(
   ctx: RenderContext,
   content: Block,
-  shield: { hidden: boolean; until: Date; onReveal: () => void },
+  shield: { hidden: boolean; until: Date; onReveal: () => void; title?: string },
 ): TemplateResult {
   const { hass, now } = ctx;
   // The card's tap and hold actions listen on the card: the veil keeps its presses to itself.
@@ -281,7 +307,7 @@ export function renderSpoilerShield(
         <span class="veil-badge">
           <span class="veil-flag" aria-hidden="true"></span>
           <ha-icon class="veil-icon" icon="mdi:eye-off-outline" aria-hidden="true"></ha-icon>
-          <span class="veil-title">${localize(hass, 'spoiler.title')}</span>
+          <span class="veil-title">${shield.title ?? localize(hass, 'spoiler.title')}</span>
           <span class="veil-action">${localize(hass, 'spoiler.reveal')}</span>
           <span class="veil-sub"
             >${localize(hass, 'spoiler.auto', { time: formatCountdown(shield.until, now, hass) })}</span

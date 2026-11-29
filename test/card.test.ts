@@ -4,7 +4,15 @@ import { CARD_TAG } from '../src/const';
 import '../src/formula-one-summary-card';
 import type { FormulaOneSummaryCard } from '../src/formula-one-summary-card';
 import type { HomeAssistant } from '../src/ha-types';
-import { FIRST_PRACTICE, LAST_RACE_START, makeHass, NEXT_RACE_START, STANDINGS } from './helpers';
+import {
+  FIRST_PRACTICE,
+  LAST_RACE_START,
+  makeHass,
+  NEXT_RACE_START,
+  QUALIFYING,
+  QUALIFYING_START,
+  STANDINGS,
+} from './helpers';
 
 const HOUR = 3_600_000;
 
@@ -117,6 +125,59 @@ describe('card', () => {
   it('shows as many drivers as requested', async () => {
     const { root } = await renderCard(makeHass(), LAST_RACE_START, { standings_rows: 10 });
     expect(root.querySelectorAll('.row.standing')).toHaveLength(10);
+  });
+
+  describe('starting grid', () => {
+    const evening = new Date(QUALIFYING_START.getTime() + 4 * HOUR);
+    const withGrid = () => makeHass({ qualifying: QUALIFYING() });
+
+    afterEach(() => localStorage.clear());
+
+    it('replaces the standings between the qualifying and the race', async () => {
+      const { text, root } = await renderCard(withGrid(), evening);
+      const rows = [...root.querySelectorAll('.row.grid-slot')];
+      expect(rows).toHaveLength(3);
+      expect(root.querySelector('.row.standing')).toBeNull();
+      expect(text).toContain('Grille de départ · provisoire');
+      expect(rows[0].textContent).toContain('Antonelli');
+      expect(rows[0].querySelector('.lap.pole')?.textContent).toBe('1:33.893');
+      expect(rows[1].querySelector('.lap')?.textContent).toBe('+0.258');
+    });
+
+    it('shows as many drivers as the standings', async () => {
+      const { root } = await renderCard(withGrid(), evening, { standings_rows: 22 });
+      expect(root.querySelectorAll('.row.grid-slot')).toHaveLength(22);
+    });
+
+    it('gives way to the standings when turned off or once the race starts', async () => {
+      const off = await renderCard(withGrid(), evening, { show_grid: false });
+      expect(off.root.querySelector('.row.grid-slot')).toBeNull();
+      expect(off.root.querySelectorAll('.row.standing')).toHaveLength(3);
+
+      document.body.innerHTML = '';
+      const race = await renderCard(withGrid(), new Date(NEXT_RACE_START.getTime() + 10 * 60_000));
+      expect(race.root.querySelector('.row.grid-slot')).toBeNull();
+    });
+
+    it('waits for the qualifying classification', async () => {
+      const { root } = await renderCard(makeHass(), evening);
+      expect(root.querySelector('.row.grid-slot')).toBeNull();
+      expect(root.querySelectorAll('.row.standing')).toHaveLength(3);
+    });
+
+    it('hides only the grid with the spoiler protection, until tapped', async () => {
+      const { card, text, root } = await renderCard(withGrid(), evening, {
+        spoiler_protection: true,
+      });
+      expect(root.querySelector('.spoiler.hidden .row.grid-slot')).not.toBeNull();
+      expect(text).toContain('Grille masquée');
+      expect(text).toContain('Affichés automatiquement dans 3 h 00');
+      expect(text).toContain('Programme');
+
+      (root.querySelector('.veil') as HTMLButtonElement).click();
+      await card.updateComplete;
+      expect(root.querySelector('.spoiler.hidden')).toBeNull();
+    });
   });
 
   describe('spoiler protection', () => {

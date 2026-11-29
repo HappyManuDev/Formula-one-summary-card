@@ -27,6 +27,7 @@ A [Home Assistant](https://www.home-assistant.io/) Lovelace card that summarises
   - [Home Assistant sensors (optional)](#home-assistant-sensors-optional)
 - [Configuration](#configuration)
 - [Layouts](#layouts)
+- [Starting grid](#starting-grid)
 - [Title fight](#title-fight)
 - [Spoiler protection](#spoiler-protection)
 - [Styling](#styling)
@@ -44,6 +45,7 @@ A [Home Assistant](https://www.home-assistant.io/) Lovelace card that summarises
 - 🗓️ **Automatic layouts**: next Grand Prix, race weekend, results and off-season. The card switches by itself following the calendar.
 - ⏱️ **Countdowns**: to the race start and to the next session, refreshed every minute.
 - 🔴 **Live schedule**: during the weekend, every session (practice, sprint, qualifying, race) is shown as finished, live, or with its countdown.
+- 🚦 **Starting grid**: between the qualifying and the race, the qualifying order with the pole time and the gaps replaces the standings.
 - 🏆 **Podium and highlights**: top three with team colors, fastest lap, biggest climb from the grid, retirements.
 - 🧮 **Title fight**: points still available, drivers still in contention, match point at the next event and clinched title, with the 2026 points system.
 - 🙈 **Spoiler protection**: watching the race later? The results stay blurred until you tap the card, or for a delay you choose.
@@ -94,25 +96,25 @@ By default (`source: api`), the card fetches the [Jolpica F1 API](https://github
 
 The answers are cached in the browser (`localStorage`): every card and every tab of the same browser share them, and a reload does not query the API again. How often the data is refreshed follows the calendar:
 
-| When                                                                                   | Refresh           |
-| -------------------------------------------------------------------------------------- | ----------------- |
-| Between race weekends                                                                  | every 3 hours     |
-| Race weekend, from 24 hours before the first session                                   | every 30 minutes  |
-| After the sprint (up to 2 h) or the race (up to 12 h), until the results are published | every 5 minutes   |
-| Season calendar (only used for the title fight)                                        | every 12 hours    |
-| After a failed request                                                                 | retry after 5 min |
+| When                                                                                                               | Refresh           |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| Between race weekends                                                                                              | every 3 hours     |
+| Race weekend, from 24 hours before the first session                                                               | every 30 minutes  |
+| After the qualifying (up to 3 h), the sprint (up to 2 h) or the race (up to 12 h), until the results are published | every 5 minutes   |
+| Season calendar (only used for the title fight)                                                                    | every 12 hours    |
+| After a failed request                                                                                             | retry after 5 min |
 
-Countdowns and live sessions do not depend on these refreshes: the card computes them from the session times every minute (`update_interval`). Practice and qualifying results are not shown by the card, so they are not awaited.
+Countdowns and live sessions do not depend on these refreshes: the card computes them from the session times every minute (`update_interval`). Practice results are not shown by the card, so they are not awaited. The qualifying is only fetched between its end and the start of the race, for the [starting grid](#starting-grid).
 
 That is a few requests per day and per browser, far below the Jolpica limit of about 500 requests per hour. If the API cannot be reached, the card keeps showing the last data it received.
 
 ### Home Assistant sensors (optional)
 
-Prefer that Home Assistant fetches the data, once for every dashboard? Or need the F1 data in automations? Create four [RESTful sensors](https://www.home-assistant.io/integrations/sensor.rest/) and set `source: sensors`:
+Prefer that Home Assistant fetches the data, once for every dashboard? Or need the F1 data in automations? Create the [RESTful sensors](https://www.home-assistant.io/integrations/sensor.rest/) and set `source: sensors`:
 
 1. Copy [`examples/f1-sensors.yaml`](examples/f1-sensors.yaml) into a [package](https://www.home-assistant.io/docs/configuration/packages/), or paste its `rest:` block into `configuration.yaml`.
 2. Restart Home Assistant.
-3. Check that `sensor.f1_next_race`, `sensor.f1_last_results`, `sensor.f1_driver_standings` and `sensor.f1_schedule` exist in **Developer tools → States**.
+3. Check that `sensor.f1_next_race`, `sensor.f1_last_results`, `sensor.f1_driver_standings`, `sensor.f1_schedule` and `sensor.f1_qualifying` exist in **Developer tools → States**. The qualifying sensor is optional: without it, the card shows the standings instead of the starting grid.
 
 > [!TIP]
 > These sensors have large attributes (full results, standings and schedule). Exclude them from the recorder, as shown at the end of the example file, to keep your database small and avoid a warning in the logs.
@@ -127,6 +129,7 @@ The example file refreshes the sensors slowly on purpose:
 | `sensor.f1_last_results`     | `21600` (6 h)   | Results change once per race, a few hours after the finish.                    |
 | `sensor.f1_driver_standings` | `21600` (6 h)   | Standings change after a sprint or a Grand Prix only.                          |
 | `sensor.f1_schedule`         | `86400` (24 h)  | The season calendar almost never changes. It is only used for the title fight. |
+| `sensor.f1_qualifying`       | `21600` (6 h)   | The qualifying changes once per Grand Prix weekend.                            |
 
 Earlier versions refreshed every hour (every 6 hours for the schedule). It worked, but most of these requests returned the same data:
 
@@ -151,6 +154,7 @@ automation:
           entity_id:
             - sensor.f1_last_results
             - sensor.f1_driver_standings
+            - sensor.f1_qualifying
 ```
 
 You can of course set any `scan_interval` you like; the card works the same.
@@ -178,6 +182,7 @@ mode: auto
 show_title_fight: true
 show_standings: true
 standings_rows: 10
+show_grid: true
 update_interval: 60
 spoiler_protection: true
 spoiler_hours: 6
@@ -185,6 +190,7 @@ next_race_entity: sensor.f1_next_race
 last_results_entity: sensor.f1_last_results
 standings_entity: sensor.f1_driver_standings
 schedule_entity: sensor.f1_schedule
+qualifying_entity: sensor.f1_qualifying
 tap_action:
   action: navigate
   navigation_path: /lovelace/f1
@@ -192,23 +198,25 @@ tap_action:
 
 ### Options
 
-| Option                | Type                                                        | Default                      | Description                                                                                                 |
-| --------------------- | ----------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `type`                | string                                                      | **required**                 | `custom:formula-one-summary-card`                                                                           |
-| `source`              | `api` \| `sensors`                                          | `api`                        | Where the data comes from. See [Data source](#data-source). The `*_entity` options only apply to `sensors`. |
-| `mode`                | `auto` \| `week` \| `weekend` \| `results` \| `off`         | `auto`                       | Layout. `auto` follows the calendar, the other values force a layout (handy for testing).                   |
-| `show_title_fight`    | boolean                                                     | `true`                       | Show the [title fight](#title-fight) block.                                                                 |
-| `show_standings`      | boolean                                                     | `true`                       | Show the drivers' championship standings.                                                                   |
-| `standings_rows`      | number (1–30)                                               | 5 or 3                       | Drivers shown in the standings. By default 5 in the week and off-season layouts, 3 otherwise.               |
-| `update_interval`     | number (10–3600)                                            | `60`                         | Refresh interval of countdowns and live sessions, in seconds.                                               |
-| `spoiler_protection`  | boolean                                                     | `false`                      | Blur the results after a race until you tap the card. See [Spoiler protection](#spoiler-protection).        |
-| `spoiler_hours`       | number (0–168)                                              | `6`                          | Hours after the end of the race after which the results show by themselves.                                 |
-| `next_race_entity`    | string                                                      | `sensor.f1_next_race`        | Next race sensor.                                                                                           |
-| `last_results_entity` | string                                                      | `sensor.f1_last_results`     | Last race results sensor.                                                                                   |
-| `standings_entity`    | string                                                      | `sensor.f1_driver_standings` | Driver standings sensor.                                                                                    |
-| `schedule_entity`     | string                                                      | `sensor.f1_schedule`         | Season schedule sensor, used by the title fight.                                                            |
-| `tap_action`          | [action](https://www.home-assistant.io/dashboards/actions/) | `action: none`               | Action on tap. `more-info` opens the next race sensor.                                                      |
-| `hold_action`         | [action](https://www.home-assistant.io/dashboards/actions/) | `action: none`               | Action on long press (500 ms).                                                                              |
+| Option                | Type                                                        | Default                      | Description                                                                                                            |
+| --------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `type`                | string                                                      | **required**                 | `custom:formula-one-summary-card`                                                                                      |
+| `source`              | `api` \| `sensors`                                          | `api`                        | Where the data comes from. See [Data source](#data-source). The `*_entity` options only apply to `sensors`.            |
+| `mode`                | `auto` \| `week` \| `weekend` \| `results` \| `off`         | `auto`                       | Layout. `auto` follows the calendar, the other values force a layout (handy for testing).                              |
+| `show_title_fight`    | boolean                                                     | `true`                       | Show the [title fight](#title-fight) block.                                                                            |
+| `show_standings`      | boolean                                                     | `true`                       | Show the drivers' championship standings.                                                                              |
+| `standings_rows`      | number (1–30)                                               | 5 or 3                       | Drivers shown in the standings and on the starting grid. By default 5 in the week and off-season layouts, 3 otherwise. |
+| `show_grid`           | boolean                                                     | `true`                       | Show the [starting grid](#starting-grid) between the qualifying and the race, in place of the standings.               |
+| `update_interval`     | number (10–3600)                                            | `60`                         | Refresh interval of countdowns and live sessions, in seconds.                                                          |
+| `spoiler_protection`  | boolean                                                     | `false`                      | Blur the results after a race until you tap the card. See [Spoiler protection](#spoiler-protection).                   |
+| `spoiler_hours`       | number (0–168)                                              | `6`                          | Hours after the end of the race after which the results show by themselves.                                            |
+| `next_race_entity`    | string                                                      | `sensor.f1_next_race`        | Next race sensor.                                                                                                      |
+| `last_results_entity` | string                                                      | `sensor.f1_last_results`     | Last race results sensor.                                                                                              |
+| `standings_entity`    | string                                                      | `sensor.f1_driver_standings` | Driver standings sensor.                                                                                               |
+| `schedule_entity`     | string                                                      | `sensor.f1_schedule`         | Season schedule sensor, used by the title fight.                                                                       |
+| `qualifying_entity`   | string                                                      | `sensor.f1_qualifying`       | Qualifying sensor, used by the starting grid. Optional.                                                                |
+| `tap_action`          | [action](https://www.home-assistant.io/dashboards/actions/) | `action: none`               | Action on tap. `more-info` opens the next race sensor.                                                                 |
+| `hold_action`         | [action](https://www.home-assistant.io/dashboards/actions/) | `action: none`               | Action on long press (500 ms).                                                                                         |
 
 An invalid option shows a clear error message in the dashboard instead of the card.
 
@@ -218,14 +226,26 @@ An invalid option shows a clear error message in the dashboard instead of the ca
 
 With `mode: auto`, the card picks its layout from the race calendar:
 
-| Layout              | When                                                  | Content                                                               |
-| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| **Results**         | Up to 50 hours after the start of the last race       | Podium, fastest lap, biggest climb, retirements, standings, next race |
-| **Race weekend**    | From 24 hours before the first session of the next GP | Session schedule with finished / live / countdown status, standings   |
-| **Next Grand Prix** | The rest of the season                                | Countdown to the race start, first session, standings                 |
-| **Off-season**      | No next race in the calendar                          | Champion, last race winner, final standings                           |
+| Layout              | When                                                  | Content                                                                              |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Results**         | Up to 50 hours after the start of the last race       | Podium, fastest lap, biggest climb, retirements, standings, next race                |
+| **Race weekend**    | From 24 hours before the first session of the next GP | Session schedule with finished / live / countdown status, standings or starting grid |
+| **Next Grand Prix** | The rest of the season                                | Countdown to the race start, first session, standings                                |
+| **Off-season**      | No next race in the calendar                          | Champion, last race winner, final standings                                          |
 
 Session times use approximate durations (60 minutes for practice, qualifying and sprint, 45 for sprint qualifying, 120 for the race) to show a session as live.
+
+---
+
+## Starting grid
+
+![Starting grid after the qualifying, in French](https://raw.githubusercontent.com/HappyManuDev/Formula-one-summary-card/main/docs/images/preview-grid.png)
+
+During the race weekend, once the qualifying classification is published, the card shows the **starting grid** in place of the championship standings, until the race starts. The pole sitter shows their pole time, the other Q3 drivers their gap to it, and the drivers knocked out in Q1 or Q2 their best time in that session.
+
+The grid is **provisional**: the API gives the qualifying order, without the grid penalties applied by the stewards before the race. Only the Grand Prix grid is shown, not the sprint grid.
+
+It shows as many drivers as the standings (`standings_rows`, 3 by default in this layout). Set `show_grid: false` to keep the standings instead.
 
 ---
 
@@ -251,7 +271,7 @@ Watching the Grand Prix later? With `spoiler_protection: true`, the card hides e
 - **Tap the veil** to show the results. The card remembers it for that race, on this browser, and the tap does not trigger the card's `tap_action`.
 - **Or wait**: the results show by themselves `spoiler_hours` after the end of the race, estimated 2 hours after the start (6 hours by default).
 
-The protection also covers the last race of the season, whose champion the off-season layout would otherwise reveal.
+The protection also covers the last race of the season, whose champion the off-season layout would otherwise reveal, and the [starting grid](#starting-grid), which gives the qualifying away: it stays blurred under a "Grid hidden" veil from the start of the qualifying until `spoiler_hours` after its end (estimated 1 hour after the start). Revealing the grid does not reveal the race.
 
 To hide the results again on a browser, run `localStorage.removeItem('formula-one-summary-card:revealed')` in its developer console and reload the page.
 

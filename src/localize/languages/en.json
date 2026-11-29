@@ -51,6 +51,10 @@
     "title": "Drivers' championship",
     "after_round": "after round {round}"
   },
+  "grid": {
+    "title": "Starting grid",
+    "provisional": "provisional"
+  },
   "title_fight": {
     "title": "Title fight",
     "points_left": "points still available",
@@ -73,7 +77,8 @@
   "spoiler": {
     "title": "Results hidden",
     "reveal": "Tap to show",
-    "auto": "Shown automatically in {time}"
+    "auto": "Shown automatically in {time}",
+    "grid_title": "Grid hidden"
   },
   "warning": {
     "entity_not_found": "Entity not found: {entity}. Create the F1 sensors first, or set the data source to the Jolpica API.",
@@ -103,6 +108,10 @@
       "label": "Season schedule sensor",
       "helper": "Used to compute the title fight."
     },
+    "qualifying_entity": {
+      "label": "Qualifying sensor",
+      "helper": "Optional. Jolpica /current/next/qualifying.json sensor, used for the starting grid."
+    },
     "entities": {
       "label": "Sensors"
     },
@@ -125,7 +134,10 @@
     },
     "standings_rows": {
       "label": "Drivers in the standings",
-      "helper": "Leave empty for automatic (3 or 5 depending on the layout)."
+      "helper": "Leave empty for automatic (3 or 5 depending on the layout). Also applies to the starting grid."
+    },
+    "show_grid": {
+      "label": "Starting grid"
     },
     "update_interval": {
       "label": "Refresh interval",
@@ -136,7 +148,7 @@
     },
     "spoiler_protection": {
       "label": "Hide the results after a race",
-      "helper": "Blurs the results, standings and title fight until you tap the card. Handy when you watch the race later."
+      "helper": "Blurs the results, standings and title fight until you tap the card, and the starting grid after the qualifying. Handy when you watch the sessions later."
     },
     "spoiler_hours": {
       "label": "Show the results automatically after",

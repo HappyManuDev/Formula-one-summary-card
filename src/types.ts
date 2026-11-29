@@ -13,10 +13,12 @@ export interface FormulaOneSummaryCardConfig extends LovelaceCardConfig {
   last_results_entity?: string;
   standings_entity?: string;
   schedule_entity?: string;
+  qualifying_entity?: string;
   mode?: ModeOption;
   show_title_fight?: boolean;
   show_standings?: boolean;
   standings_rows?: number;
+  show_grid?: boolean;
   update_interval?: number;
   spoiler_protection?: boolean;
   spoiler_hours?: number;
@@ -34,9 +36,11 @@ export type ResolvedConfig = FormulaOneSummaryCardConfig &
       | 'last_results_entity'
       | 'standings_entity'
       | 'schedule_entity'
+      | 'qualifying_entity'
       | 'mode'
       | 'show_title_fight'
       | 'show_standings'
+      | 'show_grid'
       | 'update_interval'
       | 'spoiler_protection'
       | 'spoiler_hours'

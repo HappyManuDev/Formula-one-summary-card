@@ -91,6 +91,24 @@ rest:
           - season
           - Races
 
+  # Qualifying of the next Grand Prix, shown as the starting grid until the race.
+  # Optional: without it, the card shows the standings instead.
+  - resource: https://api.jolpi.ca/ergast/f1/current/next/qualifying.json
+    scan_interval: 21600
+    sensor:
+      - name: F1 Qualifying
+        unique_id: f1_qualifying
+        icon: mdi:timer-outline
+        value_template: >
+          {% set r = value_json.MRData.RaceTable.Races %}
+          {{ r[0].QualifyingResults | count if r | count > 0 else 0 }}
+        json_attributes_path: '$.MRData.RaceTable.Races[0]'
+        json_attributes:
+          - season
+          - round
+          - raceName
+          - QualifyingResults
+
 # Results, standings and schedule exceed the 16 kB attribute limit of the recorder.
 # It is only a warning in the logs. To avoid it, and to keep these large attributes
 # out of your database, add this to configuration.yaml:
@@ -102,3 +120,4 @@ rest:
 #       - sensor.f1_last_results
 #       - sensor.f1_driver_standings
 #       - sensor.f1_schedule
+#       - sensor.f1_qualifying

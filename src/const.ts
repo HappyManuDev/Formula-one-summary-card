@@ -13,6 +13,7 @@ export const DEFAULT_ENTITIES = {
   last_results_entity: 'sensor.f1_last_results',
   standings_entity: 'sensor.f1_driver_standings',
   schedule_entity: 'sensor.f1_schedule',
+  qualifying_entity: 'sensor.f1_qualifying',
 } as const;
 
 /** 2026 points system: 25 points to the Grand Prix winner, 8 to the sprint winner, no fastest lap point. */
@@ -41,6 +42,6 @@ export const API_REFRESH_MS = {
   retry: 5 * MINUTE_MS,
 };
 /** The 5-minute polling stops this long after the end of the session, if the results are late. */
-export const RESULTS_POLL_HOURS = { sprint: 2, race: 12 } as const;
+export const RESULTS_POLL_HOURS = { qualifying: 3, sprint: 2, race: 12 } as const;
 /** A request taking longer than this is abandoned and retried later. */
 export const API_TIMEOUT_MS = 15_000;

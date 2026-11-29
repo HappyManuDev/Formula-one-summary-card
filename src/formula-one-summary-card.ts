@@ -15,13 +15,15 @@ import { type F1Api, f1Api } from './f1/api';
 import { readF1Data } from './f1/data';
 import { computeMode } from './f1/mode';
 import { upcomingSession, weekendSessions } from './f1/sessions';
-import { spoilerWindow } from './f1/spoiler';
+import { startingGrid } from './f1/grid';
+import { qualifyingSpoilerWindow, spoilerWindow } from './f1/spoiler';
 import { computeTitleFight } from './f1/title-fight';
 import type { HomeAssistant, LovelaceGridOptions } from './ha-types';
 import { localize } from './localize/localize';
 import {
   renderCountdown,
   renderGrandPrix,
+  renderGrid,
   renderHeader,
   renderLastGrandPrix,
   renderNextRaceFooter,
@@ -34,7 +36,7 @@ import {
   type RenderContext,
 } from './render/blocks';
 import { cardStyles } from './styles';
-import type { F1Data } from './f1/types';
+import type { F1Data, QualifyingResult } from './f1/types';
 import type { CardMode, FormulaOneSummaryCardConfig, ResolvedConfig } from './types';
 import { type ActionKind, bindActions, hasAction } from './utils/actions';
 
@@ -233,11 +235,16 @@ export class FormulaOneSummaryCard extends LitElement {
         visible = html`${renderGrandPrix(ctx, data.next)}${renderCountdown(ctx)}`;
         results = html`${titleFight}${standings}`;
         break;
-      case 'weekend':
+      case 'weekend': {
         round = data.next.round;
         visible = html`${renderGrandPrix(ctx, data.next)}${renderSessions(ctx)}`;
-        results = html`${titleFight}${standings}`;
+        // Between the qualifying and the race, the starting grid replaces the standings.
+        const grid = config.show_grid ? startingGrid(data, now) : [];
+        results = grid.length
+          ? html`${titleFight}${this._renderGridBlock(ctx, grid, rows)}`
+          : html`${titleFight}${standings}`;
         break;
+      }
       case 'results':
         round = data.last.round;
         visible = renderLastGrandPrix(ctx);
@@ -264,6 +271,22 @@ export class FormulaOneSummaryCard extends LitElement {
         <div class="body">${body}</div>
       </ha-card>
     `;
+  }
+
+  /** Starting grid, under its own spoiler veil: the qualifying is a result too. */
+  private _renderGridBlock(ctx: RenderContext, grid: QualifyingResult[], rows: number) {
+    const config = this._config!;
+    const block = renderGrid(ctx, grid, rows);
+    const spoiler = config.spoiler_protection
+      ? qualifyingSpoilerWindow(ctx.data, ctx.now, config.spoiler_hours)
+      : undefined;
+    if (!spoiler) return block;
+    return renderSpoilerShield(ctx, block, {
+      hidden: this._revealed !== spoiler.key,
+      until: spoiler.until,
+      onReveal: () => this._reveal(spoiler.key),
+      title: localize(ctx.hass, 'spoiler.grid_title'),
+    });
   }
 
   private _renderWarning(message: string) {

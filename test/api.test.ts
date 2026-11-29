@@ -8,6 +8,7 @@ import { weekendSessions } from '../src/f1/sessions';
 import { FormulaOneSummaryCard } from '../src/formula-one-summary-card';
 import lastJson from './fixtures/last-results.json';
 import nextJson from './fixtures/next.json';
+import qualifyingJson from './fixtures/qualifying.json';
 import scheduleJson from './fixtures/schedule.json';
 import standingsJson from './fixtures/driver-standings.json';
 import {
@@ -17,6 +18,8 @@ import {
   makeHass,
   NEXT_RACE,
   NEXT_RACE_START,
+  QUALIFYING,
+  QUALIFYING_START,
 } from './helpers';
 
 const MINUTE = 60_000;
@@ -28,6 +31,7 @@ const ANSWERS: Record<string, unknown> = {
   [`${API_BASE_URL}/last/results.json`]: lastJson,
   [`${API_BASE_URL}/driverStandings.json`]: standingsJson,
   [`${API_BASE_URL}.json`]: scheduleJson,
+  [`${API_BASE_URL}/next/qualifying.json`]: qualifyingJson,
 };
 
 /** fetch mock answering the fixtures; `fail` makes every request fail. */
@@ -61,6 +65,14 @@ describe('ENDPOINTS', () => {
     const next = ENDPOINTS.next.extract({ MRData: { RaceTable: { Races: [] } } });
     expect(next).toEqual({});
     expect(computeMode(buildF1Data(next), [], new Date())).toBe('off');
+  });
+
+  it('extract the qualifying of the next race', () => {
+    const qualifying = ENDPOINTS.qualifying.extract(qualifyingJson);
+    expect(buildF1Data(NEXT_RACE(), {}, {}, {}, qualifying).qualifyingResults).toEqual(
+      makeData({ qualifying: QUALIFYING() }).qualifyingResults,
+    );
+    expect(ENDPOINTS.qualifying.extract({ MRData: { RaceTable: { Races: [] } } })).toEqual({});
   });
 
   it('reject malformed answers', () => {
@@ -131,6 +143,24 @@ describe('F1Api', () => {
     await settle();
     expect(fetch).toHaveBeenCalledTimes(7);
     expect(fetch).not.toHaveBeenLastCalledWith(`${API_BASE_URL}.json`, expect.anything());
+  });
+
+  it('only fetches the qualifying between its end and the race', async () => {
+    const fetch = mockFetch();
+    const api = new F1Api(fetch);
+    const evening = at(QUALIFYING_START, 2 * HOUR);
+    api.refresh(evening);
+    await settle();
+    // The next race was unknown: the qualifying waits for the next refresh.
+    expect(fetch).toHaveBeenCalledTimes(4);
+    api.refresh(evening);
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(fetch).toHaveBeenLastCalledWith(
+      `${API_BASE_URL}/next/qualifying.json`,
+      expect.anything(),
+    );
+    expect(api.data.qualifyingResults).toHaveLength(22);
   });
 
   it('does not send the same request twice at once', async () => {

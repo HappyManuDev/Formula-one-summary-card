@@ -50,6 +50,19 @@ export interface LastRace extends Race {
   Results?: RaceResult[];
 }
 
+export interface QualifyingResult {
+  position?: string;
+  Driver: Driver;
+  Constructor?: Constructor;
+  Q1?: string;
+  Q2?: string;
+  Q3?: string;
+}
+
+export interface QualifiedRace extends Race {
+  QualifyingResults?: QualifyingResult[];
+}
+
 export interface DriverStanding {
   position?: string;
   points: string;
@@ -73,7 +86,10 @@ export interface F1Data {
   last: LastRace;
   standings: Standings;
   schedule: Schedule;
+  qualifying: QualifiedRace;
   results: RaceResult[];
+  /** Qualifying classification of the next race, by position. Empty until it is published. */
+  qualifyingResults: QualifyingResult[];
   driverStandings: DriverStanding[];
   races: Race[];
 }

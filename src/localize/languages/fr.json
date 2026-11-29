@@ -51,6 +51,10 @@
     "title": "Championnat pilotes",
     "after_round": "après manche {round}"
   },
+  "grid": {
+    "title": "Grille de départ",
+    "provisional": "provisoire"
+  },
   "title_fight": {
     "title": "Lutte pour le titre",
     "points_left": "points encore en jeu",
@@ -73,7 +77,8 @@
   "spoiler": {
     "title": "Résultats masqués",
     "reveal": "Toucher pour afficher",
-    "auto": "Affichés automatiquement dans {time}"
+    "auto": "Affichés automatiquement dans {time}",
+    "grid_title": "Grille masquée"
   },
   "warning": {
     "entity_not_found": "Entité introuvable : {entity}. Crée d'abord les capteurs F1, ou choisis l'API Jolpica comme source de données.",
@@ -103,6 +108,10 @@
       "label": "Capteur calendrier de la saison",
       "helper": "Sert au calcul de la lutte pour le titre."
     },
+    "qualifying_entity": {
+      "label": "Capteur des qualifications",
+      "helper": "Facultatif. Capteur Jolpica /current/next/qualifying.json, utilisé pour la grille de départ."
+    },
     "entities": {
       "label": "Capteurs"
     },
@@ -125,7 +134,10 @@
     },
     "standings_rows": {
       "label": "Pilotes au classement",
-      "helper": "Laisser vide pour le mode automatique (3 ou 5 selon l'affichage)."
+      "helper": "Laisser vide pour le mode automatique (3 ou 5 selon l'affichage). S'applique aussi à la grille de départ."
+    },
+    "show_grid": {
+      "label": "Grille de départ"
     },
     "update_interval": {
       "label": "Intervalle de rafraîchissement",
@@ -136,7 +148,7 @@
     },
     "spoiler_protection": {
       "label": "Masquer les résultats après une course",
-      "helper": "Floute les résultats, le classement et la lutte pour le titre jusqu'à ce que tu touches la carte. Pratique quand tu regardes la course en différé."
+      "helper": "Floute les résultats, le classement et la lutte pour le titre jusqu'à ce que tu touches la carte, ainsi que la grille de départ après les qualifications. Pratique quand tu regardes les séances en différé."
     },
     "spoiler_hours": {
       "label": "Afficher les résultats automatiquement après",

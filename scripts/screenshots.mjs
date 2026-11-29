@@ -20,6 +20,7 @@ const NEXT = fixture('next').RaceTable.Races[0];
 const LAST = fixture('last-results').RaceTable.Races[0];
 const STANDINGS = fixture('driver-standings').StandingsTable.StandingsLists[0];
 const SCHEDULE = fixture('schedule').RaceTable;
+const QUALIFYING = fixture('qualifying').RaceTable.Races[0];
 
 // The real title is already decided: an open fight makes a more useful preview.
 const OPEN_FIGHT = structuredClone(STANDINGS);
@@ -58,6 +59,14 @@ const SCENARIOS = [
     language: 'en',
     now: '2026-11-21T01:00:00Z',
     standings: OPEN_FIGHT,
+  },
+  {
+    name: 'preview-grid',
+    theme: 'light',
+    language: 'fr',
+    now: '2026-11-21T09:00:00Z',
+    standings: OPEN_FIGHT,
+    qualifying: QUALIFYING,
   },
   {
     name: 'preview-results',
@@ -169,6 +178,7 @@ try {
             'sensor.f1_last_results': entity('sensor.f1_last_results', sensors.last),
             'sensor.f1_driver_standings': entity('sensor.f1_driver_standings', scenario.standings),
             'sensor.f1_schedule': entity('sensor.f1_schedule', sensors.schedule),
+            'sensor.f1_qualifying': entity('sensor.f1_qualifying', scenario.qualifying ?? {}),
           },
           config: { latitude: 48.85, longitude: 2.35, time_zone: 'Europe/Paris' },
           locale: { language: scenario.language, time_format: '24', time_zone: 'server' },

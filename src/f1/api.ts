@@ -8,11 +8,11 @@ import {
 } from '../const';
 import { buildF1Data } from './data';
 import { weekendSessions } from './sessions';
-import type { F1Data, LastRace, Race, Schedule, Standings } from './types';
+import type { F1Data, LastRace, QualifiedRace, Race, Schedule, Standings } from './types';
 
 const HOUR = 3_600_000;
 
-export type Endpoint = 'next' | 'last' | 'standings' | 'schedule';
+export type Endpoint = 'next' | 'last' | 'standings' | 'schedule' | 'qualifying';
 
 interface ApiAnswer {
   MRData?: {
@@ -51,6 +51,10 @@ export const ENDPOINTS: Record<
     extract: (json) =>
       races(json) && ({ season: json.MRData!.RaceTable!.season, Races: races(json) } as Schedule),
   },
+  qualifying: {
+    path: '/next/qualifying.json',
+    extract: (json) => races(json) && ((races(json)![0] as QualifiedRace | undefined) ?? {}),
+  },
 };
 
 const ENDPOINT_KEYS = Object.keys(ENDPOINTS) as Endpoint[];
@@ -67,7 +71,8 @@ function races(json: ApiAnswer): unknown[] | undefined {
  *   ended means they are still missing. Capped in case the results are very late;
  * - 30 minutes during the race weekend, from 24 hours before the first session;
  * - 3 hours the rest of the time.
- * Practice and qualifying results are not shown by the card, so they are not awaited.
+ * Practice results are not shown by the card, so they are not awaited. The qualifying
+ * has its own interval, see `qualifyingInterval`.
  */
 export function refreshInterval(data: F1Data, now: Date): number {
   const sessions = weekendSessions(data.next);
@@ -84,6 +89,26 @@ export function refreshInterval(data: F1Data, now: Date): number {
     return API_REFRESH_MS.weekend;
   }
   return API_REFRESH_MS.week;
+}
+
+/**
+ * How long the qualifying data stays fresh at `now`, or `undefined` when the card does
+ * not need it: the starting grid only shows between the end of the qualifying and the
+ * start of the race. Every 5 minutes until the classification is published (for 3
+ * hours at most), then every 30 minutes.
+ */
+export function qualifyingInterval(data: F1Data, now: Date): number | undefined {
+  const sessions = weekendSessions(data.next);
+  const qualifying = sessions.find((session) => session.key === 'qualifying');
+  const race = sessions.find((session) => session.key === 'race');
+  if (!qualifying || !race) return undefined;
+  const time = now.getTime();
+  const end = qualifying.end.getTime();
+  if (time < end || time >= race.start.getTime()) return undefined;
+  if (!data.qualifyingResults.length && time < end + RESULTS_POLL_HOURS.qualifying * HOUR) {
+    return API_REFRESH_MS.results;
+  }
+  return API_REFRESH_MS.weekend;
 }
 
 interface CacheEntry {
@@ -147,12 +172,15 @@ export class F1Api {
   }
 
   public get data(): F1Data {
-    const [next, last, standings, schedule] = ENDPOINT_KEYS.map((key) => this._entries[key]?.data);
+    const [next, last, standings, schedule, qualifying] = ENDPOINT_KEYS.map(
+      (key) => this._entries[key]?.data,
+    );
     return buildF1Data(
       next as Race,
       last as LastRace,
       standings as Standings,
       schedule as Schedule,
+      qualifying as QualifiedRace,
     );
   }
 
@@ -162,13 +190,21 @@ export class F1Api {
     let changed = false;
     for (const endpoint of ENDPOINT_KEYS) changed = this._sync(endpoint) || changed;
     if (changed) this._notify();
-    const raceInterval = refreshInterval(this.data, now);
+    const data = this.data;
+    const raceInterval = refreshInterval(data, now);
+    const intervals: Record<Endpoint, number | undefined> = {
+      next: raceInterval,
+      last: raceInterval,
+      standings: raceInterval,
+      schedule: API_REFRESH_MS.schedule,
+      qualifying: qualifyingInterval(data, now),
+    };
     for (const endpoint of ENDPOINT_KEYS) {
-      if (this._inFlight.has(endpoint)) continue;
+      const interval = intervals[endpoint];
+      if (interval === undefined || this._inFlight.has(endpoint)) continue;
       const failedAt = this._failedAt[endpoint];
       if (failedAt !== undefined && time - failedAt < API_REFRESH_MS.retry) continue;
       const entry = this._entries[endpoint];
-      const interval = endpoint === 'schedule' ? API_REFRESH_MS.schedule : raceInterval;
       // A clock set back in time also refreshes, rather than keeping old data for good.
       if (entry && time - entry.fetched < interval && time >= entry.fetched) continue;
       void this._load(endpoint, time);

@@ -33,6 +33,7 @@ describe('resolveConfig', () => {
     [{ show_title_fight: 'yes' }, /"show_title_fight" must be true or false/],
     [{ standings_rows: 0 }, /"standings_rows"/],
     [{ standings_rows: 2.5 }, /"standings_rows"/],
+    [{ show_grid: 'no' }, /"show_grid" must be true or false/],
     [{ update_interval: 5 }, /"update_interval"/],
     [{ spoiler_protection: 1 }, /"spoiler_protection" must be true or false/],
     [{ spoiler_hours: -1 }, /"spoiler_hours"/],

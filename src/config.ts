@@ -20,6 +20,7 @@ export const DEFAULT_CONFIG: Omit<ResolvedConfig, 'type'> = {
   mode: 'auto',
   show_title_fight: true,
   show_standings: true,
+  show_grid: true,
   update_interval: 60,
   spoiler_protection: false,
   spoiler_hours: 6,
@@ -27,7 +28,12 @@ export const DEFAULT_CONFIG: Omit<ResolvedConfig, 'type'> = {
   hold_action: { action: 'none' },
 };
 
-const BOOLEAN_KEYS = ['show_title_fight', 'show_standings', 'spoiler_protection'] as const;
+const BOOLEAN_KEYS = [
+  'show_title_fight',
+  'show_standings',
+  'show_grid',
+  'spoiler_protection',
+] as const;
 
 const isIntegerBetween = (value: unknown, min: number, max: number): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
