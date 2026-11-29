@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.3.1...v0.4.0) (2026-11-29)
+
+
+### Features
+
+* show the starting grid between the qualifying and the race ([2d00212](https://github.com/HappyManuDev/Formula-one-summary-card/commit/2d002126adc096103d6b5af877ea4e0961352c66))
+
 ## [0.3.1](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.3.0...v0.3.1) (2026-11-22)
 
 
