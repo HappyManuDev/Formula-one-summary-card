@@ -1,6 +1,6 @@
 # Formula One Summary Card
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz/)
 [![GitHub release](https://img.shields.io/github/v/release/HappyManuDev/Formula-one-summary-card)](https://github.com/HappyManuDev/Formula-one-summary-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -69,11 +69,26 @@ A [Home Assistant](https://www.home-assistant.io/) Lovelace card that summarises
 
 ### HACS (recommended)
 
+The card is available in the default HACS store: no repository to add.
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=HappyManuDev&repository=Formula-one-summary-card&category=plugin)
+
+1. Click the button above, or open **HACS** in Home Assistant and search for **Formula One Summary Card**.
+2. Open it and click **Download**.
+3. **Reload your browser** (clear the cache if needed).
+
+<details>
+<summary>The card does not show up in the HACS search?</summary>
+
+Add the repository by hand as a custom repository:
+
 1. Open **HACS** in Home Assistant.
 2. Click the **⋮** menu (top right) → **Custom repositories**.
 3. Repository: `https://github.com/HappyManuDev/Formula-one-summary-card`. Type: **Dashboard**. Click **Add**.
 4. Search for **Formula One Summary Card** in HACS, open it and click **Download**.
 5. **Reload your browser** (clear the cache if needed).
+
+</details>
 
 ### Manual
 
