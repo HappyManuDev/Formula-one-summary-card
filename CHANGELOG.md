@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.4.0...v0.4.1) (2026-12-17)
+
+
+### Documentation
+
+* install from the default HACS store ([db8e610](https://github.com/HappyManuDev/Formula-one-summary-card/commit/db8e6107ae37047afdf42be1a0506e3673605fc2))
+
 ## [0.4.0](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.3.1...v0.4.0) (2026-11-29)
 
 
