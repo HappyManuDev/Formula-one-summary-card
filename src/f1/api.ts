@@ -235,6 +235,9 @@ export class F1Api {
         signal: controller.signal,
         // Jolpica answers may be cached by the browser for 10 minutes: revalidate them.
         cache: 'no-cache',
+        // Jolpica blocks desktop browsers that send no Referer, and Home Assistant's pages
+        // disable it. Only the origin is sent, which the Origin header already holds.
+        referrerPolicy: 'origin',
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = ENDPOINTS[endpoint].extract((await response.json()) as ApiAnswer);
