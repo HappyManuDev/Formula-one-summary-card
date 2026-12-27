@@ -129,6 +129,17 @@ describe('F1Api', () => {
     expect(listener).toHaveBeenCalled();
   });
 
+  it('sends the origin as referrer, without which Jolpica blocks desktop browsers', async () => {
+    const fetch = mockFetch();
+    new F1Api(fetch).refresh(now);
+    await settle();
+
+    expect(fetch).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetch.mock.calls) {
+      expect(init).toMatchObject({ referrerPolicy: 'origin' });
+    }
+  });
+
   it('does not query the API again while the data is fresh', async () => {
     const fetch = mockFetch();
     const api = new F1Api(fetch);
