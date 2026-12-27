@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.4.0...v0.4.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* load the Jolpica data again in desktop browsers ([#11](https://github.com/HappyManuDev/Formula-one-summary-card/issues/11)) ([cbc55d1](https://github.com/HappyManuDev/Formula-one-summary-card/commit/cbc55d1cd8bcc74253762dd04249505eaed831f0))
+
+
+### Documentation
+
+* install from the default HACS store ([db8e610](https://github.com/HappyManuDev/Formula-one-summary-card/commit/db8e6107ae37047afdf42be1a0506e3673605fc2))
+
 ## [0.4.0](https://github.com/HappyManuDev/Formula-one-summary-card/compare/v0.3.1...v0.4.0) (2026-11-29)
 
 
